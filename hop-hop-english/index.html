@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hop Hop English</title>
-<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Similar to a kids' vocabulary flashcard and listening game.">
+<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Progress can follow a signed-in player across devices. Similar to a kids' vocabulary flashcard and listening game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -295,9 +295,29 @@ const TILES=[
 /* ---------- state ---------- */
 const KEY='hophop-english-v1';
 let S;
-const fresh=()=>({stars:0,stickers:[],stats:{},intro:{},unit:1,unlocked:1,num:3,numStreak:0,
+const fresh=()=>({t:0,stars:0,stickers:[],stats:{},intro:{},unit:1,unlocked:1,num:3,numStreak:0,
  set:{name:'',gender:'girl',age:'four',city:'',color:'pink',rate:0.85}});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()};
+/* cloud sync: when the viewer is signed in to Claude, progress is kept in their
+   private space (data/users/<id>/progress) so it follows them to any device.
+   Signed-out viewers keep progress in this browser only. */
+let CLOUD=null,cloudBusy=false,cloudAgain=false,cloudTimer=0,cloudState='local';
+function cloudSave(){if(!CLOUD)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,1500)}
+async function cloudPush(){if(!CLOUD)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+ try{await CLOUD.set(JSON.parse(JSON.stringify(S)));cloudState='cloud'}catch(e){cloudState='error'}
+ cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudPush()}}
+async function cloudInit(){
+ try{const db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
+  if(!db||!user)return;const id=await user.id();if(!id)return;
+  const ref=db.doc('data/users/'+id+'/progress');
+  const snap=await Promise.race([ref.get(),wait(10000).then(()=>null)]);
+  if(!snap||snap.metadata?.fromCache)return; // unsure what is stored: keep local only
+  CLOUD=ref;cloudState='cloud';
+  const d=snap.exists?snap.data():null;
+  if(d&&d.set&&(d.t||0)>(S.t||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));S.set=Object.assign(fresh().set,d.set);
+   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!G)home();hud()}
+  else if((S.t||0)>(d?.t||0))cloudPush();
+ }catch(e){cloudState='local'}}
 window.claude?.hot?.snapshot?.(()=>S);
 
 /* ---------- helpers ---------- */
@@ -705,6 +725,7 @@ function parents(){
  <div><label for="s-gen">ילד/ילדה</label><select id="s-gen"><option value="girl">ילדה (girl)</option><option value="boy">ילד (boy)</option></select></div></div>
  <label for="s-rate">מהירות הדיבור</label><input id="s-rate" type="range" min="0.6" max="1.1" step="0.05">
  <h3>התקדמות</h3>
+ <p>${cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת רק במכשיר הזה (כדי לשמור בין מכשירים יש להיכנס לחשבון Claude).'}</p>
  <p>⭐ ${S.stars} כוכבים · 🏅 ${S.stickers.length} מדבקות · ${learned} מתוך ${WORDS().length} מילים נלמדו היטב · ספירה עד ${S.num}</p>
  ${UNITS.map(u=>`<p>${u.n>S.unlocked?'🔒':'✔'} ${u.t} – ${u.s}</p><div class="bar"><i style="width:${pct(u.n)}%"></i></div>`).join('')}
  <h3>מה יש במשחק (לפי הודעות הגננת)</h3>
@@ -732,6 +753,7 @@ function boot(data){
  S=Object.assign(fresh(),d||{});S.set=Object.assign(fresh().set,(d&&d.set)||{});
  W.filter(w=>w.risky).forEach(w=>OKEMO[w.id]=emojiOK(w.p));
  home();
+ cloudInit();
 }
 $('b-start').addEventListener('click',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
  $('start').classList.add('hidden');pickVoice();sfx.ok();const nm=S.set.name.trim();
