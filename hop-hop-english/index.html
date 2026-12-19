@@ -213,7 +213,14 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
    paste the "const firebaseConfig = {...};" part from Firebase between the two
    lines below. Left empty, the game saves on this device (and in Claude, if signed in).
    ---------------- paste below this line ---------------- */
-
+const firebaseConfig = {
+  apiKey: "AIzaSyBj6Bq3F6A4Q3qz_m_L5MGqS9KXt4yg230",
+  authDomain: "hop-hop-english-alma.firebaseapp.com",
+  projectId: "hop-hop-english-alma",
+  storageBucket: "hop-hop-english-alma.firebasestorage.app",
+  messagingSenderId: "926927482370",
+  appId: "1:926927482370:web:c94b0b2792dfc51391c11b"
+};
 /* ---------------- paste above this line ---------------- */
 window.FIREBASE_CONFIG=typeof firebaseConfig!=='undefined'?firebaseConfig:null;
 </script>
@@ -890,7 +897,7 @@ $('f-new').addEventListener('submit',async e=>{e.preventDefault();const nm=$('n-
  if(r===undefined||r==='err'){msg.textContent='אין חיבור לשמירה כרגע – בדקו את האינטרנט ונסו שוב';sfx.no();return}
  if(r&&r.s){const v=norm(r.s);if(!v.set.name)v.set.name=nm;lsSet(KEY+':'+id,v);PLY[id]={name:v.set.name,t:v.t};CUR=id;S=v;savePL()} // existing player: welcome back
  else{const v=norm(null);v.set.name=nm.slice(0,30);S=v;CUR=id;save()} // brand-new player
- $('n-name').value='';startPlay()});
+ $('n-name').value='';msg.textContent='';startPlay()});
 $('f-code').addEventListener('submit',async e=>{e.preventDefault();const r=await readCode($('n-code').value||'');
  if(!r){$('code-msg').textContent='הקוד לא תקין – בדקו שהעתקתם את כולו';sfx.no();return}
  const loc=PLY[r.pid];
