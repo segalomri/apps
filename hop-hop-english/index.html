@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hop Hop English</title>
-<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Progress can follow a signed-in player across devices. Similar to a kids' vocabulary flashcard and listening game.">
+<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Each player picks their name; progress follows a signed-in player across devices, or moves with a progress code. Similar to a kids' vocabulary flashcard and listening game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -184,7 +184,16 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
 .start{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(var(--sky),var(--sky2));text-align:center;padding:20px}
 .start h2{font-size:clamp(40px,9vw,64px);line-height:1.05;margin:0;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.18);direction:ltr}
 .start p{margin:0;font-size:19px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
-.start .bunny{max-width:220px}
+.start .bunny{max-width:200px}
+.start{overflow-y:auto;justify-content:safe center}
+.players{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:640px}
+.pl{display:flex;align-items:center;gap:10px;background:#fff;color:#1f2547;border-radius:999px;padding:8px 22px 8px 8px;font-size:22px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.15);min-height:62px}
+.pl i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal}
+.addp{background:var(--card);color:var(--ink);border-radius:24px;padding:14px;width:min(100%,420px);display:flex;flex-direction:column;gap:8px;text-align:right;box-shadow:0 6px 0 var(--shadow)}
+.addp label{font-weight:600}
+.addp input,.addp textarea,.panel textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:14px;border:2px solid light-dark(#d6dcf5,#46529a);background:light-dark(#f7f9ff,#1b2556);color:var(--ink);width:100%;resize:vertical}
+.msg{color:var(--pinkd);font-weight:600}
+@media(max-width:520px){#b-par span{display:none}header h1{font-size:22px}}
 .startbtn{width:120px;height:120px;border-radius:50%;background:var(--pink);color:#fff;font-size:56px;box-shadow:0 8px 0 var(--pinkd)}
 .bn-wig{animation:hop .6s}
 .bn-sad{animation:shake .5s}
@@ -201,6 +210,7 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
 <div id="app">
   <header>
     <button class="pill" id="b-stick" aria-label="ספר המדבקות"><b>🏅</b><span id="n-stick">0</span></button>
+    <button class="pill" id="b-who" aria-label="החלפת שחקן">👤 <span id="who" class="en"></span></button>
     <div class="pill" aria-label="כוכבים"><b>⭐</b><span id="n-star">0</span></div>
     <h1>Hop Hop English</h1>
     <button class="pill" id="b-par" aria-label="אזור הורים">⚙️ <span>הורים</span></button>
@@ -230,8 +240,11 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
 <div class="start" id="start">
   <div class="bunny" id="sbunny"></div>
   <h2>Hop Hop English</h2>
-  <p>משחק אנגלית צבעוני לגיל 4 · הפעילו את הקול 🔊</p>
-  <button class="startbtn" id="b-start" aria-label="התחל">▶</button>
+  <p>מי משחק? בחרו שחקן · הפעילו את הקול 🔊</p>
+  <div class="players" id="plist"></div>
+  <div class="row"><button class="go" id="b-new">➕ שחקן חדש</button><button class="go sec" id="b-code">📥 יש לי קוד</button></div>
+  <form class="addp hidden" id="f-new"><label for="n-name">שם השחקן (באנגלית)</label><input id="n-name" class="en" placeholder="Noa" autocomplete="off" maxlength="20"><button class="go alt" type="submit">יאללה! ▶</button></form>
+  <form class="addp hidden" id="f-code"><label for="n-code">הדביקו כאן את קוד ההתקדמות</label><textarea id="n-code" class="en" rows="3" autocomplete="off"></textarea><div class="msg" id="code-msg"></div><button class="go alt" type="submit">טעינה ▶</button></form>
 </div>
 
 <script>
@@ -255,7 +268,7 @@ const W=[
  ['hare','ארנבת','🐇',4,'a'],['hen','תרנגולת','🐔',4,'a'],['tongue','לשון','👅',4,'o'],['tooth','שן','🦷',4,'o'],
  ['heart','לב','❤️',4,'o'],['leg','רגל','🦵',4,'o'],['foot','כף רגל','🦶',4,'o']
 ].map(([en,he,p,u,k,risky])=>({id:'w_'+en,en,he,p,u,k,risky}));
-const PL={eyes:1};
+const PLUR={eyes:1};
 const BODY=[ // id, en, he, part, scene, plural
  ['eyes','עיניים','eyes','f',1],['nose','אף','nose','f'],['mouth','פה','mouth','f'],['face','פנים','face','f'],
  ['knees','ברכיים','knees','b',1],['toes','אצבעות הרגליים','toes','b',1],['tummy','בטן','tummy','b'],
@@ -293,32 +306,67 @@ const TILES=[
  {m:'talk',pic:'💬',h:'בואי נדבר',e:"Let's talk",c:'#ffa8a8'}];
 
 /* ---------- state ---------- */
-const KEY='hophop-english-v1';
-let S;
+const KEY='hophop-english-v1',PKEY='hophop-players-v1';
+let S=null,CUR=null,PLY={}; // PLY: player id -> {name,t}; each player's progress is its own record
 const fresh=()=>({t:0,stars:0,stickers:[],stats:{},intro:{},unit:1,unlocked:1,num:3,numStreak:0,
  set:{name:'',gender:'girl',age:'four',city:'',color:'pink',rate:0.85}});
-const save=()=>{S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()};
-/* cloud sync: when the viewer is signed in to Claude, progress is kept in their
-   private space (data/users/<id>/progress) so it follows them to any device.
-   Signed-out viewers keep progress in this browser only. */
-let CLOUD=null,cloudBusy=false,cloudAgain=false,cloudTimer=0,cloudState='local';
-function cloudSave(){if(!CLOUD)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,1500)}
-async function cloudPush(){if(!CLOUD)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
- try{await CLOUD.set(JSON.parse(JSON.stringify(S)));cloudState='cloud'}catch(e){cloudState='error'}
- cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudPush()}}
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const newPid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// progress from storage, the cloud or a pasted code is untrusted: keep only known fields
+function norm(d){d=d&&typeof d==='object'?d:{};const s=fresh();
+ for(const k of ['t','stars','unit','unlocked','num','numStreak'])if(typeof d[k]==='number'&&isFinite(d[k]))s[k]=d[k];
+ if(Array.isArray(d.stickers))s.stickers=d.stickers.filter(x=>STICK.includes(x));
+ for(const k of ['stats','intro'])if(d[k]&&typeof d[k]==='object')for(const [i,v] of Object.entries(d[k]))
+  if(/^[a-z]_[a-z ]{1,20}$/.test(i))s[k][i]=k==='intro'?1:{s:Math.max(0,Math.min(5,+(v&&v.s)||0)),n:+(v&&v.n)||0};
+ const st=d.set&&typeof d.set==='object'?d.set:{};
+ for(const k of ['name','city'])if(typeof st[k]==='string')s.set[k]=st[k].slice(0,30);
+ if(AGE[st.age])s.set.age=st.age;if(st.gender==='boy')s.set.gender='boy';
+ if(typeof st.rate==='number'&&isFinite(st.rate))s.set.rate=Math.max(.6,Math.min(1.1,st.rate));
+ s.unit=Math.max(1,Math.min(4,s.unit|0));s.unlocked=Math.max(1,Math.min(4,s.unlocked|0));s.num=Math.max(3,Math.min(10,s.num|0));
+ if(s.unit>s.unlocked)s.unit=s.unlocked;return s}
+const savePL=()=>lsSet(PKEY,{cur:CUR,pl:PLY});
+const save=()=>{if(!CUR||!S)return;S.t=Date.now();PLY[CUR]={name:S.set.name,t:S.t};lsSet(KEY+':'+CUR,S);savePL();cloudSave(CUR)};
+function usePlayer(pid){CUR=pid;S=norm(lsGet(KEY+':'+pid));if(!S.set.name&&PLY[pid])S.set.name=PLY[pid].name||'';savePL()}
+function addPlayer(name,data){const s=norm(data);s.set.name=name.slice(0,30);S=s;CUR=newPid();save();return CUR}
+
+/* cloud sync: a viewer signed in to Claude keeps every player in their private
+   space (data/users/<id>/<player>), so players follow them to any device.
+   Anyone else keeps players in this browser and moves them with a progress code. */
+let COL=null,cloudState='local',cloudBusy=false,cloudTimer=0;const pend=new Set();
+function cloudSave(pid){if(!COL)return;pend.add(pid);clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,1500)}
+async function cloudPush(){if(!COL||cloudBusy)return;cloudBusy=true;
+ while(pend.size){const pid=[...pend][0];pend.delete(pid);const d=pid===CUR?S:lsGet(KEY+':'+pid);if(!d)continue;
+  try{await COL.doc(pid).set(JSON.parse(JSON.stringify(d)));cloudState='cloud'}catch(e){cloudState='error'}}
+ cloudBusy=false}
 async function cloudInit(){
  try{const db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
   if(!db||!user)return;const id=await user.id();if(!id)return;
-  const ref=db.doc('data/users/'+id+'/progress');
-  const snap=await Promise.race([ref.get(),wait(10000).then(()=>null)]);
-  if(!snap||snap.metadata?.fromCache)return; // unsure what is stored: keep local only
-  CLOUD=ref;cloudState='cloud';
-  const d=snap.exists?snap.data():null;
-  if(d&&d.set&&(d.t||0)>(S.t||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));S.set=Object.assign(fresh().set,d.set);
-   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!G)home();hud()}
-  else if((S.t||0)>(d?.t||0))cloudPush();
+  const col=db.collection('data/users/'+id);
+  const snap=await Promise.race([col.get(),wait(10000).then(()=>null)]);
+  if(!snap||snap.metadata?.fromCache)return; // unsure what is stored: stay local
+  COL=col;cloudState='cloud';let changed=false;
+  for(const doc of snap.docs){const d=doc.data();if(!d||!d.set)continue;const pid=doc.id,loc=PLY[pid];
+   if(!loc||(d.t||0)>(loc.t||0)){const v=norm(JSON.parse(JSON.stringify(d)));lsSet(KEY+':'+pid,v);PLY[pid]={name:v.set.name,t:v.t};changed=true;if(pid===CUR)S=v}}
+  for(const pid of Object.keys(PLY)){const r=snap.docs.find(x=>x.id===pid);if(!r||(PLY[pid].t||0)>((r.data()||{}).t||0))pend.add(pid)}
+  savePL();if(pend.size)cloudPush();
+  if(changed){if(!$('start').classList.contains('hidden'))renderPlayers();else if(!G)home();hud()}
  }catch(e){cloudState='local'}}
-window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.snapshot?.(()=>({cur:CUR,S}));
+
+/* progress code: the player's progress, compressed into text that can be pasted on any device */
+const b64u=bytes=>{let t='';bytes.forEach(x=>t+=String.fromCharCode(x));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function makeCode(){const raw=new TextEncoder().encode(JSON.stringify({pid:CUR,s:S}));
+ if(window.CompressionStream){try{const buf=await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'HH1.'+b64u(new Uint8Array(buf))}catch(e){}}
+ return 'HH0.'+b64u(raw)}
+async function readCode(code){const m=/^HH([01])\.([A-Za-z0-9_-]+)$/.exec(code.replace(/\s+/g,''));if(!m)return null;
+ try{let bytes=unb64u(m[2]);
+  if(m[1]==='1'){if(!window.DecompressionStream)return null;bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+  const o=JSON.parse(new TextDecoder().decode(bytes));if(!o||!o.s||!o.s.set)return null;
+  return {pid:typeof o.pid==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(o.pid)?o.pid:newPid(),s:norm(o.s)}}catch(e){return null}}
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -427,7 +475,7 @@ function addStar(n=1){
    setTimeout(()=>{confetti(60);say('A new sticker for you!');modal(`<div class="center"><div class="prize">${nx}</div><h2>קיבלת מדבקה חדשה!</h2><button class="go" data-close>איזה כיף!</button></div>`)},1300)}}}
  save();hud();
 }
-function hud(){$('n-star').textContent=S.stars;$('n-stick').textContent=S.stickers.length}
+function hud(){$('who').textContent=S.set.name.trim()||'Player';$('n-star').textContent=S.stars;$('n-stick').textContent=S.stickers.length}
 
 /* ---------- screens ---------- */
 function home(){
@@ -459,10 +507,10 @@ function introCard(pic,word,he,line){
  return new Promise(r=>$('b-go').addEventListener('click',()=>{sfx.tap();r()}));
 }
 function praise(extra){const p=rnd(PRAISE);sfx.ok();bunnyDo('bn-wig');confetti(30);return say(extra?`${p} ${extra}`:p,{pitch:1.3})}
-const article=w=>w.k==='f'?'':(PL[w.en]?'the ':'the ');
+const article=w=>w.k==='f'?'':(PLUR[w.en]?'the ':'the ');
 function askLine(w){
  if(w.k==='f')return rnd([`Who is ${w.en}?`,`Show me ${w.en}!`]);
- const be=PL[w.en]?'are':'is';return rnd([`Where ${be} the ${w.en}?`,`Find the ${w.en}!`,`Show me the ${w.en}!`]);
+ const be=PLUR[w.en]?'are':'is';return rnd([`Where ${be} the ${w.en}?`,`Find the ${w.en}!`,`Show me the ${w.en}!`]);
 }
 const picOf=w=>`<span class="emo">${w.p}</span>`;
 
@@ -693,7 +741,7 @@ MODES.talk=function(){
   stage().innerHTML=`<div class="talk"><div class="asks">${BUNNY}<div class="qq en">${c.q}</div></div><div class="hq">${c.h}</div>
   ${c.show?`<div class="emo" style="font-size:110px">${c.show}</div>`:''}
   ${c.opts?`<div class="opts">${c.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.num?`<span class="emo" style="font-weight:700;font-size:48px;color:var(--pink)">${o.pic}</span>`:`<span class="emo">${o.pic}</span>`}<span class="${/[a-z]/.test(o.l)?'en':''}">${o.l}</span></button>`).join('')}</div><div class="ans hidden" id="ans"><div class="a en" id="at"></div><div class="hq">עכשיו את! תגידי בקול</div><button class="go alt" id="b-said">⭐ אמרתי!</button></div>`
-   :`<button class="go sec" id="b-hear">👂 איך עונים?</button><div class="ans hidden" id="ans"><div class="a en" id="at">${c.a}</div><div class="hq">עכשיו את! תגידי בקול</div><button class="go alt" id="b-said">⭐ אמרתי!</button></div>`}
+   :`<button class="go sec" id="b-hear">👂 איך עונים?</button><div class="ans hidden" id="ans"><div class="a en" id="at">${esc(c.a)}</div><div class="hq">עכשיו את! תגידי בקול</div><button class="go alt" id="b-said">⭐ אמרתי!</button></div>`}
   <div class="row" style="margin-top:14px"><button class="go sec" id="b-prev">➜</button><button class="go sec" id="b-next">←</button></div>
   <div class="dots">${cards.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div></div>`;
   const ask=()=>{hush();say(c.q,{pitch:1.4})};ask();G.again=ask;
@@ -719,15 +767,19 @@ function parents(){
  modal(`<h2>אזור הורים</h2>
  <p>המשחק מדבר באנגלית (כדאי להגביר את הקול). מילים חדשות נכנסות אחת-אחת, ורק כשהילדה מכירה היטב את המילים הקודמות. מילים שקשות לה חוזרות יותר. כשרוב מילות הפרק נלמדו – נפתח הפרק הבא.</p>
  <h3>פרטים לתרגול "Let's talk"</h3>
- <div class="two"><div><label for="s-name">שם (באנגלית)</label><input id="s-name" class="en" value="" placeholder="Noa" autocomplete="off"></div>
+ <div class="two"><div><label for="s-name">שם השחקן (באנגלית)</label><input id="s-name" class="en" value="" placeholder="Noa" autocomplete="off"></div>
  <div><label for="s-city">עיר (באנגלית)</label><input id="s-city" class="en" value="" placeholder="Ramat Gan" autocomplete="off"></div></div>
  <div class="two"><div><label for="s-age">גיל</label><select id="s-age">${Object.entries(AGE).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join('')}</select></div>
  <div><label for="s-gen">ילד/ילדה</label><select id="s-gen"><option value="girl">ילדה (girl)</option><option value="boy">ילד (boy)</option></select></div></div>
  <label for="s-rate">מהירות הדיבור</label><input id="s-rate" type="range" min="0.6" max="1.1" step="0.05">
  <h3>התקדמות</h3>
- <p>${cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת רק במכשיר הזה (כדי לשמור בין מכשירים יש להיכנס לחשבון Claude).'}</p>
+ <p>${cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר – השתמשו בקוד ההתקדמות למטה.'}</p>
  <p>⭐ ${S.stars} כוכבים · 🏅 ${S.stickers.length} מדבקות · ${learned} מתוך ${WORDS().length} מילים נלמדו היטב · ספירה עד ${S.num}</p>
  ${UNITS.map(u=>`<p>${u.n>S.unlocked?'🔒':'✔'} ${u.t} – ${u.s}</p><div class="bar"><i style="width:${pct(u.n)}%"></i></div>`).join('')}
+ <h3>המשך במכשיר אחר – קוד התקדמות</h3>
+ <p>עובד גם בלי חשבון Claude: לחצו על הכפתור, שלחו את הקוד לעצמכם (למשל בוואטסאפ), ובמכשיר השני לחצו במסך הפתיחה על "יש לי קוד" והדביקו אותו. כדאי ליצור קוד חדש בכל פעם שעוברים מכשיר.</p>
+ <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-copy">📋 העתקת קוד ההתקדמות</button></div>
+ <textarea id="s-code" class="en hidden" rows="3" readonly aria-label="קוד ההתקדמות"></textarea>
  <h3>מה יש במשחק (לפי הודעות הגננת)</h3>
  <ul><li>פרק 1: dog, cat, sheep, rat, rabbit, donkey, hat, carrot, soup, tub, house, tree, book, sea, sail, happy, sad</li>
  <li>פרק 2: mouse, house, ladder, door, clock, bed, chair, goose, cow, rooster, horse, duck, boy, girl</li>
@@ -735,29 +787,56 @@ function parents(){
  <li>פרק 4: face, tongue, tooth, teeth, shoulders, heart, tummy, belly button, leg, foot, feet, hare, hen, הפכים</li>
  <li>תמיד: צבעים, ספירה עד 10 וחיבור, 1-2-3 Who/What do I see, ושאלות ותשובות (name, boy/girl, He/She, age, where do you live, favourite colour, what day is today, what can you see, I like / I don't like, I am hungry / I want to eat)</li></ul>
  <h3>פעולות</h3>
- <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-unlock">🔓 פתיחת כל הפרקים</button><button class="go sec" id="s-reset">🗑 איפוס התקדמות</button></div>
+ <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-unlock">🔓 פתיחת כל הפרקים</button><button class="go sec" id="s-reset">🔄 איפוס התקדמות</button><button class="go sec" id="s-del">🗑 מחיקת השחקן</button></div>
  <div class="center"><button class="go" data-close>שמירה וסגירה</button></div>`);
  $('s-name').value=st.name;$('s-city').value=st.city;$('s-age').value=st.age;$('s-gen').value=st.gender;$('s-rate').value=st.rate;
  const upd=()=>{st.name=$('s-name').value;st.city=$('s-city').value;st.age=$('s-age').value;st.gender=$('s-gen').value;st.rate=+$('s-rate').value;save()};
  ['s-name','s-city','s-age','s-gen','s-rate'].forEach(id=>$(id).addEventListener('input',upd));
  $('s-rate').addEventListener('change',()=>{upd();say('Hello! I am Bunny.')});
  $('s-unlock').addEventListener('click',()=>{S.unlocked=4;save();$('s-unlock').textContent='✔ כל הפרקים פתוחים'});
+ $('s-copy').addEventListener('click',async()=>{const b=$('s-copy'),ta=$('s-code');const code=await makeCode();
+  ta.value=code;ta.classList.remove('hidden');ta.focus();ta.select();
+  try{await navigator.clipboard.writeText(code);b.textContent='✔ הקוד הועתק – הדביקו אותו בהודעה'}catch(e){b.textContent='סמנו את הקוד למטה והעתיקו אותו'}});
+ let delArmed=false;$('s-del').addEventListener('click',()=>{if(!delArmed){delArmed=true;$('s-del').textContent='לחצו שוב למחיקת '+(S.set.name||'השחקן');return}
+  const pid=CUR;delete PLY[pid];lsDel(KEY+':'+pid);pend.delete(pid);COL?.doc(pid).delete().catch(()=>{});CUR=null;savePL();
+  $('ov').classList.add('hidden');showStart()});
  let armed=false;$('s-reset').addEventListener('click',()=>{if(!armed){armed=true;$('s-reset').textContent='לחצו שוב לאישור האיפוס';return}
   const keep=S.set;S=fresh();S.set=keep;save();$('ov').classList.add('hidden');home()});
 }
 
-/* ---------- boot ---------- */
+/* ---------- players & boot ---------- */
+const PCOL=['#ff4f8b','#2f6bff','#2fbf4a','#ff8a1f','#9b4dff','#1fb5c9'];
+function renderPlayers(){const ids=Object.keys(PLY).sort((x,y)=>(PLY[y].t||0)-(PLY[x].t||0));
+ $('plist').innerHTML=ids.map((pid,i)=>{const nm=(PLY[pid].name||'').trim()||'Player';
+  return `<button class="pl" data-pid="${esc(pid)}"><i style="background:${PCOL[i%6]}">${esc([...nm][0].toUpperCase())}</i><span class="en">${esc(nm)}</span></button>`}).join('');
+ $('f-new').classList.toggle('hidden',ids.length>0);$('f-code').classList.add('hidden');$('code-msg').textContent=''}
+function showStart(){hush();G=null;$('ov').classList.add('hidden');$('start').classList.remove('hidden');renderPlayers()}
+function startPlay(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
+ $('start').classList.add('hidden');pickVoice();home();sfx.ok();const nm=S.set.name.trim();
+ say(nm?`Hello ${nm}! Let's play!`:"Hello! Let's play!",{pitch:1.4});bunnyDo('bn-wig')}
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b||!PLY[b.dataset.pid])return;usePlayer(b.dataset.pid);startPlay()});
+$('b-new').addEventListener('click',()=>{$('f-code').classList.add('hidden');$('f-new').classList.remove('hidden');$('n-name').focus()});
+$('b-code').addEventListener('click',()=>{$('f-new').classList.add('hidden');$('f-code').classList.remove('hidden');$('n-code').focus()});
+$('f-new').addEventListener('submit',e=>{e.preventDefault();const nm=$('n-name').value.trim();
+ if(!nm){$('n-name').focus();sfx.no();return}addPlayer(nm);$('n-name').value='';startPlay()});
+$('f-code').addEventListener('submit',async e=>{e.preventDefault();const r=await readCode($('n-code').value||'');
+ if(!r){$('code-msg').textContent='הקוד לא תקין – בדקו שהעתקתם את כולו';sfx.no();return}
+ const loc=PLY[r.pid];
+ if(loc&&(loc.t||0)>(r.s.t||0))usePlayer(r.pid); // this device already has newer progress for this player
+ else{lsSet(KEY+':'+r.pid,r.s);PLY[r.pid]={name:r.s.set.name,t:r.s.t};CUR=r.pid;S=r.s;savePL();cloudSave(r.pid)}
+ $('n-code').value='';startPlay()});
+$('b-who').addEventListener('click',showStart);
 function boot(data){
- let d=data&&data.set?data:null;
- if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
- S=Object.assign(fresh(),d||{});S.set=Object.assign(fresh().set,(d&&d.set)||{});
+ const p=lsGet(PKEY);
+ if(p&&p.pl&&typeof p.pl==='object'){for(const [k,v] of Object.entries(p.pl))if(/^[A-Za-z0-9_-]{1,40}$/.test(k)&&v)PLY[k]={name:String(v.name||'').slice(0,30),t:+v.t||0};CUR=p.cur}
+ else{const old=lsGet(KEY);if(old&&old.set){const pid=newPid(),v=norm(old);PLY[pid]={name:v.set.name,t:v.t};lsSet(KEY+':'+pid,v);CUR=pid;savePL()}}
+ if(data&&data.S&&typeof data.cur==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(data.cur)&&!PLY[data.cur]){const v=norm(data.S);PLY[data.cur]={name:v.set.name,t:v.t};lsSet(KEY+':'+data.cur,v);CUR=data.cur}
+ if(!CUR||!PLY[CUR])CUR=null;
+ S=CUR?norm(lsGet(KEY+':'+CUR)):norm(null);
  W.filter(w=>w.risky).forEach(w=>OKEMO[w.id]=emojiOK(w.p));
- home();
+ renderPlayers();
  cloudInit();
 }
-$('b-start').addEventListener('click',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
- $('start').classList.add('hidden');pickVoice();sfx.ok();const nm=S.set.name.trim();
- say(nm?`Hello ${nm}! Let's play!`:"Hello! Let's play!",{pitch:1.4});bunnyDo('bn-wig')});
 const H=window.claude?.hot;
 if(H&&H.ready)H.ready(boot);else boot(H?.data??null);
 }
