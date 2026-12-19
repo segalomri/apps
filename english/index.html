@@ -218,26 +218,69 @@ let cloud=FB.projectId&&FB.apiKey?'wait':'local',pushT,busyPush=false,againPush=
 const CLOUDTXT={wait:'⏳ מתחבר…',ok:'☁️ נשמר בענן',local:'📱 נשמר במכשיר הזה',err:'⚠️ אין חיבור, נשמר במכשיר'};
 function setCloud(st){cloud=st;const e=$('cloud');if(e)e.textContent=CLOUDTXT[st]}
 const normName=n=>String(n).trim().replace(/\s+/g,' ').toLowerCase();
-async function pid(n){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('english-stars|'+normName(n)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function fetchPlayer(n){if(cloud==='local')return null;
- const r=await fetch(FBURL(await pid(n)),{cache:'no-store'});
- if(r.status===404)return {};
- if(!r.ok)throw new Error('http '+r.status);
- const j=await r.json();try{return JSON.parse(j.fields.p.stringValue)}catch(e){return {}}}
-async function pull(n){if(cloud==='local'||!n)return;
- try{const r=await fetchPlayer(n);setCloud('ok');if(r&&Object.keys(r).length){const before=JSON.stringify(PL.players[n]);addInto(n,Object.assign({},r,{name:n}));saveLocal();
+/* Each name has a "name document" (id = hash of the name) and, once a secret
+   4-digit PIN is chosen, a "PIN document" (id = hash of name + PIN) holding the
+   progress. Once a name document is marked moved:true the name is taken, and the
+   rules forbid changing it again. Name documents saved before PINs existed still
+   hold progress (moved missing): the first player to open that name picks the PIN
+   and the progress moves to the PIN document. */
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const nameId=n=>sha('english-stars|'+normName(n));
+const pinId=(n,pin)=>sha('english-stars|'+normName(n)+'|'+pin);
+if(!PL.pins||typeof PL.pins!=='object')PL.pins={};
+async function getDoc(id){const r=await fetch(FBURL(id),{cache:'no-store'});
+ if(r.status===404)return null;if(!r.ok)throw new Error('http '+r.status);
+ const f=(await r.json()).fields||{};let p={};try{p=JSON.parse(f.p&&f.p.stringValue||'{}')}catch(e){}
+ return {p,moved:!!(f.moved&&f.moved.booleanValue)}}
+async function putDoc(id,n,p,moved){const fields={name:{stringValue:n},p:{stringValue:JSON.stringify(p)},t:{integerValue:String(Date.now())}};
+ if(moved)fields.moved={booleanValue:true};
+ const w=await fetch(FBURL(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
+ if(!w.ok)throw new Error('http '+w.status)}
+const hasRec=r=>r&&Object.keys(r).length;
+async function pull(n){if(cloud==='local'||!n||!PL.pins[n])return;
+ try{const d=await getDoc(await pinId(n,PL.pins[n]));setCloud('ok');if(d&&hasRec(d.p)){const before=JSON.stringify(PL.players[n]);addInto(n,Object.assign({},d.p,{name:n}));saveLocal();
    if(before!==JSON.stringify(PL.players[n])&&$('modal').hidden){if(onHome&&PL.cur===n)home();else if(onPick)picker()}}}
  catch(e){setCloud('err')}}
-function queuePush(){if(cloud==='local'||!PL.cur)return;clearTimeout(pushT);pushT=setTimeout(push,1200)}
-async function push(){const n=PL.cur;if(cloud==='local'||!n)return;if(busyPush){againPush=true;return}busyPush=true;
- try{const r=await fetchPlayer(n);if(r&&Object.keys(r).length){addInto(n,Object.assign({},r,{name:n}));saveLocal()}
-  const p=PL.players[n],body={fields:{name:{stringValue:n},p:{stringValue:JSON.stringify(p)},t:{integerValue:String(Date.now())}}};
-  const w=await fetch(FBURL(await pid(n)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!w.ok)throw new Error('http '+w.status);setCloud('ok')}
+function queuePush(){if(cloud==='local'||!PL.cur||!PL.pins[PL.cur])return;clearTimeout(pushT);pushT=setTimeout(push,1200)}
+async function push(){const n=PL.cur;if(cloud==='local'||!n||!PL.pins[n])return;if(busyPush){againPush=true;return}busyPush=true;
+ try{const id=await pinId(n,PL.pins[n]);const d=await getDoc(id);if(d&&hasRec(d.p)){addInto(n,Object.assign({},d.p,{name:n}));saveLocal()}
+  await putDoc(id,n,PL.players[n]);setCloud('ok')}
  catch(e){setCloud('err')}
  finally{busyPush=false;if(againPush){againPush=false;push()}}}
 function cloudInit(){if(cloud==='local')return;if(PL.cur)pull(PL.cur);else Object.keys(PL.players).forEach(pull);
+ if(!Object.keys(PL.players).length)setCloud('ok');
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PL.cur)pull(PL.cur)})}
+/* sign in with a name: pick a PIN for a new or old name, or type the PIN of a taken one */
+async function enter(n){
+ if(cloud==='local'){if(!PL.players[n])PL.players[n]=NEWP(n);choose(n);return}
+ if(PL.pins[n]&&PL.players[n]){choose(n);return}
+ modal('<div class="stkbig">⏳</div><p>רגע אחד…</p>');
+ let nd;try{nd=await getDoc(await nameId(n));setCloud('ok')}
+ catch(e){setCloud('err');modal(`<div class="stkbig">📡</div><h2>אין חיבור</h2><p>בדקי שיש אינטרנט ונסי שוב.</p><button class="btn3d go" id="cx">אישור</button>`);$('cx').onclick=()=>closeM();return}
+ pinBox(n,!nd?'new':nd.moved?'enter':'claim',nd)}
+function pinBox(n,mode,nd){
+ const head={new:'בחרי קוד סודי',claim:'בחרי קוד סודי',enter:'מה הקוד הסודי שלך?'}[mode];
+ const txt={new:`זה הקוד של <b>${esc(n)}</b>. בכל מכשיר חדש תכתבי את השם ואת הקוד, וההתקדמות שלך תחזור. כדאי לבקש מאמא או מאבא לרשום אותו.`,
+  claim:`לשם <b>${esc(n)}</b> כבר יש התקדמות שמורה, אבל עוד אין לו קוד. בחרי עכשיו קוד בן 4 ספרות, וההתקדמות תישמר תחתיו.`,
+  enter:`השם <b>${esc(n)}</b> כבר שמור. כתבי את הקוד בן 4 הספרות שבחרת.`}[mode];
+ const inp=(id,ph)=>`<input id="${id}" class="en" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="${ph}">`;
+ modal(`<div class="stkbig">🔐</div><h2>${head}</h2><p>${txt}</p><form id="pf">${inp('p1','••••')}${mode==='enter'?'':'<p style="margin:0">עוד פעם, לבדיקה:</p>'+inp('p2','••••')}<button class="btn3d go">${mode==='enter'?'כניסה':'שמירה'} 🔑</button></form><p id="cm" class="tip"></p><p><button class="btn3d sm" id="cx">ביטול</button></p>`);
+ $('cx').onclick=()=>closeM();
+ const say=t=>{$('cm').textContent=t;sfx.no();wiggle($('pf'))};
+ $('pf').onsubmit=async e=>{e.preventDefault();const pin=$('p1').value.trim();
+  if(!/^\d{4}$/.test(pin))return say('הקוד צריך להיות 4 ספרות');
+  if(mode!=='enter'&&$('p2').value.trim()!==pin)return say('שני הקודים לא זהים. נסי שוב.');
+  $('cm').textContent='רגע…';
+  try{const id=await pinId(n,pin);
+   if(mode==='enter'){const d=await getDoc(id);if(!d)return say('הקוד לא נכון 🙈 נסי שוב.');
+    addInto(n,Object.assign({},d.p,{name:n}))}
+   else{const local=PL.players[n]||NEWP(n);addInto(n,Object.assign({},local,{name:n}));
+    if(mode==='claim'&&hasRec(nd.p))addInto(n,Object.assign({},nd.p,{name:n}));
+    await putDoc(id,n,PL.players[n]);
+    await putDoc(await nameId(n),n,{},true)}
+   PL.pins[n]=pin;saveLocal();choose(n);if(mode!=='enter')setTimeout(()=>toast('הקוד נשמר! 🔐'),600)}
+  catch(err){say('משהו לא עבד. בדקי שיש אינטרנט ונסי שוב.')}}}
+function forget(n){delete PL.players[n];delete PL.pins[n];if(PL.cur===n){PL.cur='';P=null}saveLocal();closeM();picker()}
 /* progress code: move progress between devices without an account */
 const SK=()=>[...ALL.map(w=>w.c+w.en+w.e),...ABC.map(a=>'L'+a[0]),...CHX.map(c=>'C'+c[0]),...LT.map(t=>'done'+t[0])];
 function makeCode(){const keys=SK();const o={n:P.name,s:P.stars,b:P.best,w:keys.map((k,i)=>P.seen[k]?i:-1).filter(i=>i>=0)};
@@ -384,20 +427,20 @@ function home(){if(!P){picker();return}G=null;onHome=true;onPick=false;if(!NOTTS
 let onPick=false;
 const avatar=n=>{let h=0;for(const c of n)h=(h*31+c.codePointAt(0))>>>0;return n===QUEEN?'👑':STK[h%STK.length]};
 const PCOL=['#ffe08a','#b8f2e6','#ffd6e0','#d7c8ff','#cdeafe','#d9f99d','#fecaca','#ffe1c6'];
-function choose(n){PL.cur=n;P=PL.players[n];saveLocal();closeM();sfx.ok();home();speak('Hello!');pull(n).then(()=>queuePush())}
+function choose(n){if(!PL.players[n])PL.players[n]=NEWP(n);PL.cur=n;P=PL.players[n];saveLocal();closeM();sfx.ok();home();speak('Hello!');pull(n).then(()=>queuePush())}
 function picker(){G=null;onHome=false;onPick=true;if(!NOTTS)try{SS.cancel()}catch(e){}
  const names=Object.keys(PL.players).sort((a,b)=>(PL.players[b].stars||0)-(PL.players[a].stars||0));
  app.innerHTML=`<header class="hero">${OWL}<div><h1>מי משחקת היום?</h1><p>בחרי את השם שלך, וההתקדמות תישמר תחתיו</p><div class="chips"><span class="chip" id="cloud">${CLOUDTXT[cloud]}</span></div></div></header>
  <section class="games">${names.map((n,i)=>{const p=PL.players[n];return `<button class="g btn3d" data-p="${i}"><span class="ic" style="background:${PCOL[i%PCOL.length]}">${avatar(n)}</span><b>${esc(n)}</b><small>⭐ ${+p.stars||0} · ${LV[Math.min(Math.floor((+p.stars||0)/LVN),LV.length-1)]}</small></button>`}).join('')}
  <button class="g btn3d" id="addp"><span class="ic" style="background:#e8ecf4">➕</span><b>שחקנית חדשה</b><small>הוספת שם</small></button></section>
- <p class="foot">${cloud==='local'?'ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר, אפשר להעביר אותה עם קוד (בכפתור השמירה שבמסך הבית).':'ההתקדמות נשמרת בענן לפי השם. שיחקת כבר במכשיר אחר? לחצי על ➕ וכתבי את אותו השם בדיוק, והכוכבים יחזרו.'}</p>`;
- app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(names[b.dataset.p]));
+ <p class="foot">${cloud==='local'?'ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר, אפשר להעביר אותה עם קוד (בכפתור השמירה שבמסך הבית).':'ההתקדמות נשמרת בענן לפי השם והקוד הסודי. שיחקת כבר במכשיר אחר? לחצי על ➕ וכתבי את אותו השם ואת הקוד שלך, והכוכבים יחזרו.'}</p>`;
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx.tap();enter(names[b.dataset.p])});
  $('addp').onclick=()=>{sfx.tap();addPlayer()};
  scrollTo(0,0)}
 function addPlayer(){modal(`<div class="stkbig">👋</div><h2>שחקנית חדשה</h2><p>איך קוראים לך?</p><form id="nf"><input id="nm" maxlength="20" autocomplete="off" placeholder="השם שלי"><button class="btn3d go">יאללה! 🚀</button></form><p><button class="btn3d sm" id="cx">ביטול</button></p><p id="cm" class="tip"></p>`);
  $('cx').onclick=()=>closeM();
  $('nf').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim().replace(/\s+/g,' ').slice(0,20);if(!n){$('cm').textContent='כתבי שם 🙂';return}
-  if(!PL.players[n])PL.players[n]=NEWP(n);choose(n)}}
+  closeM();enter(n)}}
 
 /* ---------- game engine ---------- */
 function startGame(id){onHome=false;onPick=false;G={id,qs:makeQs(id),i:0,got:0,mist:0,streak:0,busy:false};showQ()}
@@ -484,12 +527,13 @@ function showEvents(ev){if(!ev.length)return;const e=ev.shift();
 
 function syncBox(){const code=makeCode();
  modal(`<div class="stkbig">${cloud!=='local'?'☁️':'📱'}</div><h2>שמירת ההתקדמות</h2>
- <p>${cloud!=='local'?`ההתקדמות של ${esc(PL.cur)} נשמרת בענן. בכל מכשיר, בוחרים או כותבים את אותו השם בדיוק. יש קוד מהגרסה הקודמת? הדביקי אותו למטה.`:'כאן ההתקדמות נשמרת רק במכשיר הזה. כדי להעביר אותה למכשיר אחר, העתיקי את הקוד והדביקי אותו שם.'}</p>
- <p><b>הקוד שלי</b> (⭐ ${P.stars})</p><textarea id="cd" class="en" readonly rows="3"></textarea>
+ <p>${cloud!=='local'?`ההתקדמות של ${esc(PL.cur)} נשמרת בענן. בכל מכשיר כותבים את אותו השם ואת הקוד הסודי. יש קוד העברה מהגרסה הקודמת? הדביקי אותו למטה.`:'כאן ההתקדמות נשמרת רק במכשיר הזה. כדי להעביר אותה למכשיר אחר, העתיקי את הקוד והדביקי אותו שם.'}</p>
+ <p><b>קוד העברה</b> (⭐ ${P.stars})</p><textarea id="cd" class="en" readonly rows="3"></textarea>
  <button class="btn3d sm" id="cp">📋 העתקה</button>
- <p style="margin-top:18px"><b>יש לך קוד ממכשיר אחר?</b></p><input id="ci" class="en" autocomplete="off" placeholder="ES1-…">
- <div class="row" style="margin-top:0"><button class="btn3d go" id="ld">טעינה</button><button class="btn3d sm" id="cx">סגירה</button></div><p id="cm" class="tip"></p>`);
+ <p style="margin-top:18px"><b>יש לך קוד העברה?</b></p><input id="ci" class="en" autocomplete="off" placeholder="ES1-…">
+ <div class="row" style="margin-top:0"><button class="btn3d go" id="ld">טעינה</button><button class="btn3d sm" id="cx">סגירה</button></div><p id="cm" class="tip"></p>${cloud!=='local'?'<p><button class="btn3d sm" id="out">🚪 יציאה מהשם במכשיר הזה</button></p><p class="tip">ההתקדמות נשארת שמורה בענן. כדי לחזור, כותבים שוב את השם והקוד.</p>':''}`);
  $('cd').value=code;
+ if($('out'))$('out').onclick=()=>forget(PL.cur);
  $('cp').onclick=()=>{const t=$('cd');t.select();(navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>{$('cm').textContent='הקוד הועתק ✔'},()=>{try{document.execCommand('copy');$('cm').textContent='הקוד הועתק ✔'}catch(e){$('cm').textContent='סמני את הקוד והעתיקי ידנית'}})};
  $('ld').onclick=()=>{const r=readCode($('ci').value);if(!r){$('cm').textContent='הקוד לא תקין. בדקי שהעתקת את כולו.';sfx.no();return}
   P=merge(P,r);P.name=PL.cur;save();sfx.win();closeM();home();toast('ההתקדמות נטענה! ⭐ '+P.stars)};
