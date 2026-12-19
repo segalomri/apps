@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per player. Its id is a hash of the player's name,
+    // so the game can open a player by name but nobody can list all players.
+    match /players/{id} {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if id.size() == 64
+        && request.resource.data.keys().hasOnly(['name', 'p', 't'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.p is string
+        && request.resource.data.p.size() < 20000
+        && request.resource.data.t is int;
+    }
+  }
+}
