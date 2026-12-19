@@ -212,7 +212,7 @@ function merge(a,b){if(!b||typeof b!=='object')return a;const o=Object.assign({}
 /* ---------- cloud saving (Firebase Firestore) ----------
    Fill in the two values from the Firebase console (Project settings > Your apps > Web app).
    Empty values: progress is kept on this device only. */
-const FB={projectId:'',apiKey:''};
+const FB={projectId:'english-stars-yuval',apiKey:'AIzaSyBLyudqizU2jB8zNVBeuucCwisXfTbZpr4'};
 const FBURL=id=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/players/${id}?key=${FB.apiKey}`;
 let cloud=FB.projectId&&FB.apiKey?'wait':'local',pushT,busyPush=false,againPush=false;
 const CLOUDTXT={wait:'⏳ מתחבר…',ok:'☁️ נשמר בענן',local:'📱 נשמר במכשיר הזה',err:'⚠️ אין חיבור, נשמר במכשיר'};
