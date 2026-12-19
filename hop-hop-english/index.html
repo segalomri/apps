@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hop Hop English</title>
-<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Each player picks their name; progress follows a signed-in player across devices, or moves with a progress code. On its own website with Firebase, a player signs in anywhere with their name and a three-animal password. Similar to a kids' vocabulary flashcard and listening game.">
+<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Each player picks her name; progress follows a signed-in player across devices, or moves with a progress code. On its own website with Firebase, a player signs in anywhere with their name and a three-animal password. Similar to a kids' vocabulary flashcard and listening game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -233,7 +233,7 @@ window.FIREBASE_CONFIG=typeof firebaseConfig!=='undefined'?firebaseConfig:null;
 <div id="app">
   <header>
     <button class="pill" id="b-stick" aria-label="ספר המדבקות"><b>🏅</b><span id="n-stick">0</span></button>
-    <button class="pill" id="b-who" aria-label="החלפת שחקן">👤 <span id="who" class="en"></span></button>
+    <button class="pill" id="b-who" aria-label="החלפת שחקנית">👤 <span id="who" class="en"></span></button>
     <div class="pill" aria-label="כוכבים"><b>⭐</b><span id="n-star">0</span></div>
     <h1>Hop Hop English</h1>
     <button class="pill" id="b-par" aria-label="אזור הורים">⚙️ <span>הורים</span></button>
@@ -263,10 +263,10 @@ window.FIREBASE_CONFIG=typeof firebaseConfig!=='undefined'?firebaseConfig:null;
 <div class="start" id="start">
   <div class="bunny" id="sbunny"></div>
   <h2>Hop Hop English</h2>
-  <p>מי משחק? בחרו שחקן · הפעילו את הקול 🔊</p>
+  <p>מי משחקת? בחרו שחקנית · הפעילו את הקול 🔊</p>
   <div class="players" id="plist"></div>
-  <div class="row"><button class="go" id="b-new">➕ שחקן חדש</button><button class="go sec" id="b-code">📥 יש לי קוד</button></div>
-  <form class="addp hidden" id="f-new"><label for="n-name">שם השחקן (באנגלית)</label><input id="n-name" class="en" placeholder="Noa" autocomplete="off" maxlength="20"><div id="pinbox" class="hidden"><label>סיסמה: בחרו 3 חיות לפי הסדר (זכרו אותן!)</label><div id="pin"></div></div><div class="msg" id="new-msg"></div><button class="go alt" type="submit">יאללה! ▶</button></form>
+  <div class="row"><button class="go" id="b-new">➕ שחקנית חדשה</button><button class="go sec" id="b-code">📥 יש לי קוד</button></div>
+  <form class="addp hidden" id="f-new"><label for="n-name">שם השחקנית (באנגלית)</label><input id="n-name" class="en" placeholder="Alma" autocomplete="off" maxlength="20"><div id="pinbox" class="hidden"><label>סיסמה: בחרו 3 חיות לפי הסדר (זכרו אותן!)</label><div id="pin"></div></div><div class="msg" id="new-msg"></div><button class="go alt" type="submit">יאללה! ▶</button></form>
   <form class="addp hidden" id="f-code"><label for="n-code">הדביקו כאן את קוד ההתקדמות</label><textarea id="n-code" class="en" rows="3" autocomplete="off"></textarea><div class="msg" id="code-msg"></div><button class="go alt" type="submit">טעינה ▶</button></form>
 </div>
 
@@ -826,16 +826,16 @@ function parents(){
  modal(`<h2>אזור הורים</h2>
  <p>המשחק מדבר באנגלית (כדאי להגביר את הקול). מילים חדשות נכנסות אחת-אחת, ורק כשהילדה מכירה היטב את המילים הקודמות. מילים שקשות לה חוזרות יותר. כשרוב מילות הפרק נלמדו – נפתח הפרק הבא.</p>
  <h3>פרטים לתרגול "Let's talk"</h3>
- <div class="two"><div><label for="s-name">שם השחקן (באנגלית)</label><input id="s-name" class="en" value="" placeholder="Noa" autocomplete="off"></div>
+ <div class="two"><div><label for="s-name">שם השחקנית (באנגלית)</label><input id="s-name" class="en" value="" placeholder="Alma" autocomplete="off"></div>
  <div><label for="s-city">עיר (באנגלית)</label><input id="s-city" class="en" value="" placeholder="Ramat Gan" autocomplete="off"></div></div>
  <div class="two"><div><label for="s-age">גיל</label><select id="s-age">${Object.entries(AGE).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join('')}</select></div>
  <div><label for="s-gen">ילד/ילדה</label><select id="s-gen"><option value="girl">ילדה (girl)</option><option value="boy">ילד (boy)</option></select></div></div>
  <label for="s-rate">מהירות הדיבור</label><input id="s-rate" type="range" min="0.6" max="1.1" step="0.05">
  <h3>התקדמות</h3>
- <p>${isFbId(CUR)?(fbState==='error'?'⚠️ השמירה באינטרנט נכשלה כרגע – ננסה שוב בפעם הבאה. ההתקדמות שמורה גם במכשיר הזה.':'🌐 ההתקדמות נשמרת באינטרנט. בכל מכשיר: "שחקן חדש / כניסה", אותו שם ואותן 3 חיות.'):FB?'💾 השחקן הזה שמור רק במכשיר הזה. אפשר להעביר אותו לשמירה באינטרנט בכפתור למטה.':cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר – השתמשו בקוד ההתקדמות למטה.'}</p>
+ <p>${isFbId(CUR)?(fbState==='error'?'⚠️ השמירה באינטרנט נכשלה כרגע – ננסה שוב בפעם הבאה. ההתקדמות שמורה גם במכשיר הזה.':'🌐 ההתקדמות נשמרת באינטרנט. בכל מכשיר: "שחקנית חדשה / כניסה", אותו שם ואותן 3 חיות.'):FB?'💾 השחקנית הזו שמורה רק במכשיר הזה. אפשר להעביר אותו לשמירה באינטרנט בכפתור למטה.':cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר – השתמשו בקוד ההתקדמות למטה.'}</p>
  <p>⭐ ${S.stars} כוכבים · 🏅 ${S.stickers.length} מדבקות · ${learned} מתוך ${WORDS().length} מילים נלמדו היטב · ספירה עד ${S.num}</p>
  ${UNITS.map(u=>`<p>${u.n>S.unlocked?'🔒':'✔'} ${u.t} – ${u.s}</p><div class="bar"><i style="width:${pct(u.n)}%"></i></div>`).join('')}
- ${FB&&!isFbId(CUR)?`<h3>שמירה באינטרנט לשחקן הזה</h3><p>בחרו 3 חיות כסיסמה. אחר כך אפשר להיכנס מכל מכשיר עם השם והחיות.</p><div id="up-pin"></div><div class="msg" id="up-msg"></div><button class="go alt" id="s-up">🌐 הפעלת שמירה באינטרנט</button>`:''}
+ ${FB&&!isFbId(CUR)?`<h3>שמירה באינטרנט לשחקנית הזו</h3><p>בחרו 3 חיות כסיסמה. אחר כך אפשר להיכנס מכל מכשיר עם השם והחיות.</p><div id="up-pin"></div><div class="msg" id="up-msg"></div><button class="go alt" id="s-up">🌐 הפעלת שמירה באינטרנט</button>`:''}
  <h3>המשך במכשיר אחר – קוד התקדמות</h3>
  <p>עובד גם בלי חשבון Claude: לחצו על הכפתור, שלחו את הקוד לעצמכם (למשל בוואטסאפ), ובמכשיר השני לחצו במסך הפתיחה על "יש לי קוד" והדביקו אותו. כדאי ליצור קוד חדש בכל פעם שעוברים מכשיר.</p>
  <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-copy">📋 העתקת קוד ההתקדמות</button></div>
@@ -847,7 +847,7 @@ function parents(){
  <li>פרק 4: face, tongue, tooth, teeth, shoulders, heart, tummy, belly button, leg, foot, feet, hare, hen, הפכים</li>
  <li>תמיד: צבעים, ספירה עד 10 וחיבור, 1-2-3 Who/What do I see, ושאלות ותשובות (name, boy/girl, He/She, age, where do you live, favourite colour, what day is today, what can you see, I like / I don't like, I am hungry / I want to eat)</li></ul>
  <h3>פעולות</h3>
- <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-unlock">🔓 פתיחת כל הפרקים</button><button class="go sec" id="s-reset">🔄 איפוס התקדמות</button><button class="go sec" id="s-del">🗑 מחיקת השחקן</button></div>
+ <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-unlock">🔓 פתיחת כל הפרקים</button><button class="go sec" id="s-reset">🔄 איפוס התקדמות</button><button class="go sec" id="s-del">🗑 מחיקת השחקנית</button></div>
  <div class="center"><button class="go" data-close>שמירה וסגירה</button></div>`);
  $('s-name').value=st.name;$('s-city').value=st.city;$('s-age').value=st.age;$('s-gen').value=st.gender;$('s-rate').value=st.rate;
  const upd=()=>{st.name=$('s-name').value;st.city=$('s-city').value;st.age=$('s-age').value;st.gender=$('s-gen').value;st.rate=+$('s-rate').value;save()};
@@ -858,13 +858,13 @@ function parents(){
   ta.value=code;ta.classList.remove('hidden');ta.focus();ta.select();
   try{await navigator.clipboard.writeText(code);b.textContent='✔ הקוד הועתק – הדביקו אותו בהודעה'}catch(e){b.textContent='סמנו את הקוד למטה והעתיקו אותו'}});
  if($('s-up')){const UP=pinUI($('up-pin'));$('s-up').addEventListener('click',async()=>{const pin=UP.val(),nm=S.set.name.trim();
-  if(!nm){$('up-msg').textContent='קודם כתבו שם שחקן למעלה';return}if(!pin){$('up-msg').textContent='בחרו 3 חיות';return}
+  if(!nm){$('up-msg').textContent='קודם כתבו שם שחקנית למעלה';return}if(!pin){$('up-msg').textContent='בחרו 3 חיות';return}
   const id=await keyOf(nm,pin);const r=await fbGet(id);
   if(r===undefined||r==='err'){$('up-msg').textContent='אין חיבור לשמירה כרגע – נסו שוב';return}
-  if(r&&r.s){$('up-msg').textContent='כבר קיים שחקן עם השם והחיות האלה – בחרו חיות אחרות';return}
+  if(r&&r.s){$('up-msg').textContent='כבר קיימת שחקנית עם השם והחיות האלה – בחרו חיות אחרות';return}
   const old=CUR;delete PLY[old];lsDel(KEY+':'+old);CUR=id;save();
-  $('ov').classList.add('hidden');modal(`<div class="center"><div class="prize">🌐</div><h2>מעולה! עכשיו שומרים באינטרנט</h2><p>בכל מכשיר: "שחקן חדש / כניסה", השם <b class="en">${esc(nm)}</b> והחיות ${pin.split('').map(i=>PINA[+i]).join(' ')}</p><button class="go" data-close>הבנתי</button></div>`)})}
- let delArmed=false;$('s-del').addEventListener('click',()=>{if(!delArmed){delArmed=true;$('s-del').textContent='לחצו שוב למחיקת '+(S.set.name||'השחקן');return}
+  $('ov').classList.add('hidden');modal(`<div class="center"><div class="prize">🌐</div><h2>מעולה! עכשיו שומרים באינטרנט</h2><p>בכל מכשיר: "שחקנית חדשה / כניסה", השם <b class="en">${esc(nm)}</b> והחיות ${pin.split('').map(i=>PINA[+i]).join(' ')}</p><button class="go" data-close>הבנתי</button></div>`)})}
+ let delArmed=false;$('s-del').addEventListener('click',()=>{if(!delArmed){delArmed=true;$('s-del').textContent='לחצו שוב למחיקת '+(S.set.name||'השחקנית');return}
   const pid=CUR;delete PLY[pid];lsDel(KEY+':'+pid);pend.delete(pid);COL?.doc(pid).delete().catch(()=>{});CUR=null;savePL();
   $('ov').classList.add('hidden');showStart()});
  let armed=false;$('s-reset').addEventListener('click',()=>{if(!armed){armed=true;$('s-reset').textContent='לחצו שוב לאישור האיפוס';return}
@@ -877,7 +877,7 @@ function renderPlayers(){const ids=Object.keys(PLY).sort((x,y)=>(PLY[y].t||0)-(P
  $('plist').innerHTML=ids.map((pid,i)=>{const nm=(PLY[pid].name||'').trim()||'Player';
   return `<button class="pl" data-pid="${esc(pid)}"><i style="background:${PCOL[i%6]}">${esc([...nm][0].toUpperCase())}</i><span class="en">${esc(nm)}</span></button>`}).join('');
  $('f-new').classList.toggle('hidden',ids.length>0);$('f-code').classList.add('hidden');$('code-msg').textContent='';$('new-msg').textContent='';
- $('pinbox').classList.toggle('hidden',!FB);$('b-new').textContent=FB?'➕ שחקן חדש / כניסה':'➕ שחקן חדש';PIN?.reset()}
+ $('pinbox').classList.toggle('hidden',!FB);$('b-new').textContent=FB?'➕ שחקנית חדשה / כניסה':'➕ שחקנית חדשה';PIN?.reset()}
 let PIN=null;
 function showStart(){hush();G=null;$('ov').classList.add('hidden');$('start').classList.remove('hidden');renderPlayers()}
 function startPlay(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
