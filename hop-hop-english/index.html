@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hop Hop English</title>
-<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Each player picks their name; progress follows a signed-in player across devices, or moves with a progress code. Similar to a kids' vocabulary flashcard and listening game.">
+<meta name="claude:search" content="A colourful English-learning game for preschoolers with Hebrew instructions for parents. A bunny mascot speaks English words aloud and the child taps pictures, pops balloons, finds body parts, counts, matches colours and opposites, learns the days of the week and practises simple questions and answers. The game adapts, introducing new words as old ones are mastered, and rewards stars and stickers. Each player picks their name; progress follows a signed-in player across devices, or moves with a progress code. On its own website with Firebase, a player signs in anywhere with their name and a three-animal password. Similar to a kids' vocabulary flashcard and listening game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -193,6 +193,12 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
 .addp label{font-weight:600}
 .addp input,.addp textarea,.panel textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:14px;border:2px solid light-dark(#d6dcf5,#46529a);background:light-dark(#f7f9ff,#1b2556);color:var(--ink);width:100%;resize:vertical}
 .msg{color:var(--pinkd);font-weight:600}
+.slots{display:flex;gap:8px;justify-content:center;align-items:center;direction:ltr}
+.slots span{width:58px;height:58px;border-radius:16px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:36px;border:2px dashed light-dark(#c9d0ee,#5663a8)}
+.slots .clr{width:52px;height:52px;border-radius:50%;background:var(--card2);font-size:22px}
+.pina{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;direction:ltr}
+.pina button{font-size:38px;min-height:56px;border-radius:16px;background:var(--card2);box-shadow:0 4px 0 var(--shadow)}
+.pina button:active{transform:translateY(3px)}
 @media(max-width:520px){#b-par span{display:none}header h1{font-size:22px}}
 .startbtn{width:120px;height:120px;border-radius:50%;background:var(--pink);color:#fff;font-size:56px;box-shadow:0 8px 0 var(--pinkd)}
 .bn-wig{animation:hop .6s}
@@ -201,6 +207,16 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
 </style>
 </head>
 <body>
+<script>
+/* ===================== Firebase (optional) =====================
+   For progress saved online by player name, on any device, without Claude:
+   paste the "const firebaseConfig = {...};" part from Firebase between the two
+   lines below. Left empty, the game saves on this device (and in Claude, if signed in).
+   ---------------- paste below this line ---------------- */
+
+/* ---------------- paste above this line ---------------- */
+window.FIREBASE_CONFIG=typeof firebaseConfig!=='undefined'?firebaseConfig:null;
+</script>
 <svg id="scenery" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
   <path d="M0 150 C200 60 380 90 560 140 S900 70 1200 120 V300 H0Z" fill="var(--hill3)"/>
   <path d="M0 200 C240 120 420 170 640 190 S1000 130 1200 170 V300 H0Z" fill="var(--hill)"/>
@@ -243,7 +259,7 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area
   <p>מי משחק? בחרו שחקן · הפעילו את הקול 🔊</p>
   <div class="players" id="plist"></div>
   <div class="row"><button class="go" id="b-new">➕ שחקן חדש</button><button class="go sec" id="b-code">📥 יש לי קוד</button></div>
-  <form class="addp hidden" id="f-new"><label for="n-name">שם השחקן (באנגלית)</label><input id="n-name" class="en" placeholder="Noa" autocomplete="off" maxlength="20"><button class="go alt" type="submit">יאללה! ▶</button></form>
+  <form class="addp hidden" id="f-new"><label for="n-name">שם השחקן (באנגלית)</label><input id="n-name" class="en" placeholder="Noa" autocomplete="off" maxlength="20"><div id="pinbox" class="hidden"><label>סיסמה: בחרו 3 חיות לפי הסדר (זכרו אותן!)</label><div id="pin"></div></div><div class="msg" id="new-msg"></div><button class="go alt" type="submit">יאללה! ▶</button></form>
   <form class="addp hidden" id="f-code"><label for="n-code">הדביקו כאן את קוד ההתקדמות</label><textarea id="n-code" class="en" rows="3" autocomplete="off"></textarea><div class="msg" id="code-msg"></div><button class="go alt" type="submit">טעינה ▶</button></form>
 </div>
 
@@ -328,7 +344,7 @@ function norm(d){d=d&&typeof d==='object'?d:{};const s=fresh();
  s.unit=Math.max(1,Math.min(4,s.unit|0));s.unlocked=Math.max(1,Math.min(4,s.unlocked|0));s.num=Math.max(3,Math.min(10,s.num|0));
  if(s.unit>s.unlocked)s.unit=s.unlocked;return s}
 const savePL=()=>lsSet(PKEY,{cur:CUR,pl:PLY});
-const save=()=>{if(!CUR||!S)return;S.t=Date.now();PLY[CUR]={name:S.set.name,t:S.t};lsSet(KEY+':'+CUR,S);savePL();cloudSave(CUR)};
+const save=()=>{if(!CUR||!S)return;S.t=Date.now();PLY[CUR]={name:S.set.name,t:S.t};lsSet(KEY+':'+CUR,S);savePL();cloudSave(CUR);fbSave(CUR)};
 function usePlayer(pid){CUR=pid;S=norm(lsGet(KEY+':'+pid));if(!S.set.name&&PLY[pid])S.set.name=PLY[pid].name||'';savePL()}
 function addPlayer(name,data){const s=norm(data);s.set.name=name.slice(0,30);S=s;CUR=newPid();save();return CUR}
 
@@ -356,6 +372,42 @@ async function cloudInit(){
  }catch(e){cloudState='local'}}
 window.claude?.hot?.snapshot?.(()=>({cur:CUR,S}));
 
+/* online save with Firebase (only when FIREBASE_CONFIG is filled in and the page
+   runs on its own website). A player's record id is a hash of name + animal
+   password, so nobody can find a player without both. */
+let FB=null,fbState='',fbBusy=false,fbTimer=0;const fbPend=new Set();
+const isFbId=id=>/^[a-f0-9]{64}$/.test(id||'');
+async function fbInit(){
+ if(window.__mockRemote){FB=window.__mockRemote;return true}
+ const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.projectId)return false;
+ try{const V='10.12.2';
+  const app=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const fs=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-lite.js`);
+  const db=fs.getFirestore(app.initializeApp(cfg));
+  FB={get:async id=>{const d=await fs.getDoc(fs.doc(db,'players',id));return d.exists()?d.data():null},
+      set:(id,data)=>fs.setDoc(fs.doc(db,'players',id),data)};
+  return true}catch(e){FB=null;return false}}
+function fbSave(pid){if(!FB||!isFbId(pid))return;fbPend.add(pid);clearTimeout(fbTimer);fbTimer=setTimeout(fbPush,1500)}
+async function fbPush(){if(!FB||fbBusy)return;fbBusy=true;
+ while(fbPend.size){const pid=[...fbPend][0];fbPend.delete(pid);const d=pid===CUR?S:lsGet(KEY+':'+pid);if(!d)continue;
+  try{await FB.set(pid,{v:1,t:d.t||0,s:JSON.parse(JSON.stringify(d))});fbState='ok'}catch(e){fbState='error';fbPend.add(pid);break}}
+ fbBusy=false}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&fbPend.size){clearTimeout(fbTimer);fbPush()}});
+async function fbGet(id){try{return await Promise.race([FB.get(id),wait(8000).then(()=>undefined)])}catch(e){return 'err'}}
+async function syncDown(pid){if(!FB||!isFbId(pid))return;const r=await fbGet(pid);if(r===undefined||r==='err')return;
+ if(r&&r.s&&(r.t||0)>((PLY[pid]&&PLY[pid].t)||0)){const v=norm(r.s);lsSet(KEY+':'+pid,v);PLY[pid]={name:v.set.name,t:v.t};savePL();
+  if(pid===CUR){S=v;if(!G)home();hud()}}
+ else if(!r||(r.t||0)<((PLY[pid]&&PLY[pid].t)||0))fbSave(pid)}
+async function keyOf(name,pin){const t=name.trim().toLowerCase().replace(/\s+/g,' ')+'|'+pin+'|hophop';
+ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const PINA=['🐶','🐱','🐰','🐮','🐷','🐸','🦁','🐵','🐔'];
+function pinUI(el){let seq=[];
+ const draw=()=>{el.innerHTML=`<div class="slots">${[0,1,2].map(i=>`<span>${seq[i]!=null?PINA[seq[i]]:''}</span>`).join('')}<button type="button" class="clr" aria-label="מחיקה">⌫</button></div><div class="pina">${PINA.map((a,i)=>`<button type="button" data-a="${i}">${a}</button>`).join('')}</div>`};
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('clr'))seq.pop();else if(seq.length<3){seq.push(+b.dataset.a);sfx.tap()}draw()};
+ draw();return {val:()=>seq.length===3?seq.join(''):null,reset:()=>{seq=[];draw()}}}
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+
 /* progress code: the player's progress, compressed into text that can be pasted on any device */
 const b64u=bytes=>{let t='';bytes.forEach(x=>t+=String.fromCharCode(x));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -366,7 +418,7 @@ async function readCode(code){const m=/^HH([01])\.([A-Za-z0-9_-]+)$/.exec(code.r
  try{let bytes=unb64u(m[2]);
   if(m[1]==='1'){if(!window.DecompressionStream)return null;bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
   const o=JSON.parse(new TextDecoder().decode(bytes));if(!o||!o.s||!o.s.set)return null;
-  return {pid:typeof o.pid==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(o.pid)?o.pid:newPid(),s:norm(o.s)}}catch(e){return null}}
+  return {pid:typeof o.pid==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(o.pid)?o.pid:newPid(),s:norm(o.s)}}catch(e){return null}}
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -773,9 +825,10 @@ function parents(){
  <div><label for="s-gen">ילד/ילדה</label><select id="s-gen"><option value="girl">ילדה (girl)</option><option value="boy">ילד (boy)</option></select></div></div>
  <label for="s-rate">מהירות הדיבור</label><input id="s-rate" type="range" min="0.6" max="1.1" step="0.05">
  <h3>התקדמות</h3>
- <p>${cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר – השתמשו בקוד ההתקדמות למטה.'}</p>
+ <p>${isFbId(CUR)?(fbState==='error'?'⚠️ השמירה באינטרנט נכשלה כרגע – ננסה שוב בפעם הבאה. ההתקדמות שמורה גם במכשיר הזה.':'🌐 ההתקדמות נשמרת באינטרנט. בכל מכשיר: "שחקן חדש / כניסה", אותו שם ואותן 3 חיות.'):FB?'💾 השחקן הזה שמור רק במכשיר הזה. אפשר להעביר אותו לשמירה באינטרנט בכפתור למטה.':cloudState==='cloud'?'☁️ ההתקדמות נשמרת בחשבון Claude שלך ועוברת בין מכשירים.':cloudState==='error'?'⚠️ השמירה בענן נכשלה כרגע – ההתקדמות נשמרת במכשיר הזה.':'💾 ההתקדמות נשמרת במכשיר הזה. כדי להמשיך במכשיר אחר – השתמשו בקוד ההתקדמות למטה.'}</p>
  <p>⭐ ${S.stars} כוכבים · 🏅 ${S.stickers.length} מדבקות · ${learned} מתוך ${WORDS().length} מילים נלמדו היטב · ספירה עד ${S.num}</p>
  ${UNITS.map(u=>`<p>${u.n>S.unlocked?'🔒':'✔'} ${u.t} – ${u.s}</p><div class="bar"><i style="width:${pct(u.n)}%"></i></div>`).join('')}
+ ${FB&&!isFbId(CUR)?`<h3>שמירה באינטרנט לשחקן הזה</h3><p>בחרו 3 חיות כסיסמה. אחר כך אפשר להיכנס מכל מכשיר עם השם והחיות.</p><div id="up-pin"></div><div class="msg" id="up-msg"></div><button class="go alt" id="s-up">🌐 הפעלת שמירה באינטרנט</button>`:''}
  <h3>המשך במכשיר אחר – קוד התקדמות</h3>
  <p>עובד גם בלי חשבון Claude: לחצו על הכפתור, שלחו את הקוד לעצמכם (למשל בוואטסאפ), ובמכשיר השני לחצו במסך הפתיחה על "יש לי קוד" והדביקו אותו. כדאי ליצור קוד חדש בכל פעם שעוברים מכשיר.</p>
  <div class="row" style="justify-content:flex-start"><button class="go sec" id="s-copy">📋 העתקת קוד ההתקדמות</button></div>
@@ -797,6 +850,13 @@ function parents(){
  $('s-copy').addEventListener('click',async()=>{const b=$('s-copy'),ta=$('s-code');const code=await makeCode();
   ta.value=code;ta.classList.remove('hidden');ta.focus();ta.select();
   try{await navigator.clipboard.writeText(code);b.textContent='✔ הקוד הועתק – הדביקו אותו בהודעה'}catch(e){b.textContent='סמנו את הקוד למטה והעתיקו אותו'}});
+ if($('s-up')){const UP=pinUI($('up-pin'));$('s-up').addEventListener('click',async()=>{const pin=UP.val(),nm=S.set.name.trim();
+  if(!nm){$('up-msg').textContent='קודם כתבו שם שחקן למעלה';return}if(!pin){$('up-msg').textContent='בחרו 3 חיות';return}
+  const id=await keyOf(nm,pin);const r=await fbGet(id);
+  if(r===undefined||r==='err'){$('up-msg').textContent='אין חיבור לשמירה כרגע – נסו שוב';return}
+  if(r&&r.s){$('up-msg').textContent='כבר קיים שחקן עם השם והחיות האלה – בחרו חיות אחרות';return}
+  const old=CUR;delete PLY[old];lsDel(KEY+':'+old);CUR=id;save();
+  $('ov').classList.add('hidden');modal(`<div class="center"><div class="prize">🌐</div><h2>מעולה! עכשיו שומרים באינטרנט</h2><p>בכל מכשיר: "שחקן חדש / כניסה", השם <b class="en">${esc(nm)}</b> והחיות ${pin.split('').map(i=>PINA[+i]).join(' ')}</p><button class="go" data-close>הבנתי</button></div>`)})}
  let delArmed=false;$('s-del').addEventListener('click',()=>{if(!delArmed){delArmed=true;$('s-del').textContent='לחצו שוב למחיקת '+(S.set.name||'השחקן');return}
   const pid=CUR;delete PLY[pid];lsDel(KEY+':'+pid);pend.delete(pid);COL?.doc(pid).delete().catch(()=>{});CUR=null;savePL();
   $('ov').classList.add('hidden');showStart()});
@@ -809,16 +869,28 @@ const PCOL=['#ff4f8b','#2f6bff','#2fbf4a','#ff8a1f','#9b4dff','#1fb5c9'];
 function renderPlayers(){const ids=Object.keys(PLY).sort((x,y)=>(PLY[y].t||0)-(PLY[x].t||0));
  $('plist').innerHTML=ids.map((pid,i)=>{const nm=(PLY[pid].name||'').trim()||'Player';
   return `<button class="pl" data-pid="${esc(pid)}"><i style="background:${PCOL[i%6]}">${esc([...nm][0].toUpperCase())}</i><span class="en">${esc(nm)}</span></button>`}).join('');
- $('f-new').classList.toggle('hidden',ids.length>0);$('f-code').classList.add('hidden');$('code-msg').textContent=''}
+ $('f-new').classList.toggle('hidden',ids.length>0);$('f-code').classList.add('hidden');$('code-msg').textContent='';$('new-msg').textContent='';
+ $('pinbox').classList.toggle('hidden',!FB);$('b-new').textContent=FB?'➕ שחקן חדש / כניסה':'➕ שחקן חדש';PIN?.reset()}
+let PIN=null;
 function showStart(){hush();G=null;$('ov').classList.add('hidden');$('start').classList.remove('hidden');renderPlayers()}
 function startPlay(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}
  $('start').classList.add('hidden');pickVoice();home();sfx.ok();const nm=S.set.name.trim();
  say(nm?`Hello ${nm}! Let's play!`:"Hello! Let's play!",{pitch:1.4});bunnyDo('bn-wig')}
-$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b||!PLY[b.dataset.pid])return;usePlayer(b.dataset.pid);startPlay()});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b||!PLY[b.dataset.pid])return;usePlayer(b.dataset.pid);startPlay();syncDown(b.dataset.pid)});
 $('b-new').addEventListener('click',()=>{$('f-code').classList.add('hidden');$('f-new').classList.remove('hidden');$('n-name').focus()});
 $('b-code').addEventListener('click',()=>{$('f-new').classList.add('hidden');$('f-code').classList.remove('hidden');$('n-code').focus()});
-$('f-new').addEventListener('submit',e=>{e.preventDefault();const nm=$('n-name').value.trim();
- if(!nm){$('n-name').focus();sfx.no();return}addPlayer(nm);$('n-name').value='';startPlay()});
+$('f-new').addEventListener('submit',async e=>{e.preventDefault();const nm=$('n-name').value.trim();const msg=$('new-msg');
+ if(!nm){$('n-name').focus();sfx.no();msg.textContent='כתבו שם';return}
+ if(!FB){addPlayer(nm);$('n-name').value='';startPlay();return}
+ const pin=PIN.val();if(!pin){sfx.no();msg.textContent='בחרו 3 חיות כסיסמה';return}
+ unlockAudio();msg.textContent='רגע...';
+ const id=await keyOf(nm,pin);
+ if(PLY[id]){usePlayer(id);$('n-name').value='';startPlay();syncDown(id);return}
+ const r=await fbGet(id);
+ if(r===undefined||r==='err'){msg.textContent='אין חיבור לשמירה כרגע – בדקו את האינטרנט ונסו שוב';sfx.no();return}
+ if(r&&r.s){const v=norm(r.s);if(!v.set.name)v.set.name=nm;lsSet(KEY+':'+id,v);PLY[id]={name:v.set.name,t:v.t};CUR=id;S=v;savePL()} // existing player: welcome back
+ else{const v=norm(null);v.set.name=nm.slice(0,30);S=v;CUR=id;save()} // brand-new player
+ $('n-name').value='';startPlay()});
 $('f-code').addEventListener('submit',async e=>{e.preventDefault();const r=await readCode($('n-code').value||'');
  if(!r){$('code-msg').textContent='הקוד לא תקין – בדקו שהעתקתם את כולו';sfx.no();return}
  const loc=PLY[r.pid];
@@ -828,14 +900,16 @@ $('f-code').addEventListener('submit',async e=>{e.preventDefault();const r=await
 $('b-who').addEventListener('click',showStart);
 function boot(data){
  const p=lsGet(PKEY);
- if(p&&p.pl&&typeof p.pl==='object'){for(const [k,v] of Object.entries(p.pl))if(/^[A-Za-z0-9_-]{1,40}$/.test(k)&&v)PLY[k]={name:String(v.name||'').slice(0,30),t:+v.t||0};CUR=p.cur}
+ if(p&&p.pl&&typeof p.pl==='object'){for(const [k,v] of Object.entries(p.pl))if(/^[A-Za-z0-9_-]{1,80}$/.test(k)&&v)PLY[k]={name:String(v.name||'').slice(0,30),t:+v.t||0};CUR=p.cur}
  else{const old=lsGet(KEY);if(old&&old.set){const pid=newPid(),v=norm(old);PLY[pid]={name:v.set.name,t:v.t};lsSet(KEY+':'+pid,v);CUR=pid;savePL()}}
- if(data&&data.S&&typeof data.cur==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(data.cur)&&!PLY[data.cur]){const v=norm(data.S);PLY[data.cur]={name:v.set.name,t:v.t};lsSet(KEY+':'+data.cur,v);CUR=data.cur}
+ if(data&&data.S&&typeof data.cur==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(data.cur)&&!PLY[data.cur]){const v=norm(data.S);PLY[data.cur]={name:v.set.name,t:v.t};lsSet(KEY+':'+data.cur,v);CUR=data.cur}
  if(!CUR||!PLY[CUR])CUR=null;
  S=CUR?norm(lsGet(KEY+':'+CUR)):norm(null);
  W.filter(w=>w.risky).forEach(w=>OKEMO[w.id]=emojiOK(w.p));
+ PIN=pinUI($('pin'));
  renderPlayers();
  cloudInit();
+ fbInit().then(ok=>{if(ok){renderPlayers();if(CUR)syncDown(CUR)}});
 }
 const H=window.claude?.hot;
 if(H&&H.ready)H.ready(boot);else boot(H?.data??null);
